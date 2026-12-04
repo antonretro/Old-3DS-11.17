@@ -1,0 +1,34 @@
+name: Check for tool updates
+
+# Every Monday, check Luma3DS, GodMode9 and the bundled apps for new releases.
+# If something is new, build an updated pack and save it as a DRAFT release.
+# Nothing is published until you test it and press Publish yourself.
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tools and build draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/update_pack.py
+
+      - name: Save new versions
+        run: |
+          if ! git diff --quiet .github/pack-versions.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/pack-versions.json
+            git commit -m "Record new tool versions"
+            git push
+          fi
